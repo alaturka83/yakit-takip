@@ -323,9 +323,9 @@ try { const m = JSON.parse(localStorage.getItem('yt_mode')); document.documentEl
 <button id="fab" onclick="openEntry()">+ Yakıt Ekle</button>
 
 <!-- Yakıt kayıt formu -->
-<div id="sheet" class="sheet hidden" onclick="if(event.target===this)closeEntry()">
+<div id="sheet" class="sheet hidden" onclick="if(event.target===this)askCloseEntry()">
   <div class="sheet-box">
-    <div class="sheet-head"><h3 id="sheetTitle">Yakıt Alımı</h3><button class="x" type="button" onclick="closeEntry()">×</button></div>
+    <div class="sheet-head"><h3 id="sheetTitle">Yakıt Alımı</h3><button class="x" type="button" onclick="askCloseEntry()">×</button></div>
     <form id="ef" autocomplete="off">
       <div id="efVeh" style="margin-bottom:8px;display:none"></div>
       <div class="f ef">
@@ -424,7 +424,15 @@ const idb = {
     c.onerror = () => res(out); }); },
   put(k, v){ return new Promise(res => { if (!this.db) return res();
     const tx = this.db.transaction('photos', 'readwrite'); tx.objectStore('photos').put(v, k);
-    tx.oncomplete = res; tx.onerror = res; }); }
+    tx.oncomplete = res; tx.onerror = res; tx.onabort = res; }); },
+  get(k){ return new Promise(res => { if (!this.db) return res();
+    const r = this.db.transaction('photos').objectStore('photos').get(k); r.onsuccess = () => res(r.result); r.onerror = () => res(); }); },
+  del(k){ return new Promise(res => { if (!this.db) return res();
+    const tx = this.db.transaction('photos', 'readwrite'); tx.objectStore('photos').delete(k);
+    tx.oncomplete = res; tx.onerror = res; tx.onabort = res; }); },
+  keys(prefix){ return new Promise(res => { if (!this.db) return res([]);
+    const r = this.db.transaction('photos').objectStore('photos').getAllKeys(IDBKeyRange.bound(prefix, prefix + '\uffff'));
+    r.onsuccess = () => res(r.result); r.onerror = () => res([]); }); }
 };
 
 /* ============ Araçlar (ortak) ============ */
@@ -805,12 +813,22 @@ function saveVehicleForm(){
 }
 function deleteVeh(id){
   const v = vehicles[id], n = activeList(id).length;
-  if (!confirm(`${v.plaka} silinsin mi?${n ? `\nBu araca ait ${n} yakıt kaydı da silinecek.` : ''}`)) return;
+  if (!confirm(`${v.plaka} silinsin mi?${n ? `\nBu araca ait ${n} yakıt kaydı da silinecek.` : ''}${SLOTS.some(([k]) => photoOf(id, k)) ? '\nAraç ve belge fotoğrafları da silinecek.' : ''}`)) return;
   const now = Date.now();
   Object.values(entries).forEach(e => { if (!e.deleted && vidOf(e) === id){ entries[e.id] = {...e, deleted: true, updatedAt: now}; pushEntry(entries[e.id]); } });
   vehicles[id] = {...v, deleted: true, updatedAt: now};
-  saveEntries(); saveVehicles(); pushVehicle(id);
+  saveEntries(); saveVehicles(); pushVehicle(id); purgePhotos();
   vehView = {mode: 'list', id: null}; renderAll(); toast('Araç silindi');
+}
+
+/* Silinmiş araçlara ait fotoğrafları cihazdan ve buluttan kaldır */
+function purgePhotos(){
+  for (const [k, p] of Object.entries(photos)){
+    const v = vehicles[k.slice(0, k.lastIndexOf('_'))];
+    if (!v || !v.deleted || p.deleted) continue;
+    photos[k] = {deleted: true, updatedAt: Date.now()};
+    idb.put(k, photos[k]); pushPhoto(k);
+  }
 }
 
 /* Fotoğraf */
@@ -857,7 +875,7 @@ let editId = null, lastEdited = [], efVid = null, priceTouched = false;
 const F = () => $('#ef').elements;
 function openEntry(id = null){
   if (!id && !hasVehicle()){ toast('Yakıt eklemek için önce bir araç ekle'); newVeh(); return; }
-  editId = id; lastEdited = []; priceTouched = false;
+  editId = id; lastEdited = []; priceTouched = false; entryDirty = false;
   const f = F(), e = id ? entries[id] : null;
   efVid = e ? vidOf(e) : curVid();
   $('#sheetTitle').textContent = e ? 'Alımı düzenle' : 'Yeni yakıt alımı';
@@ -892,7 +910,15 @@ function efVehUI(prefill){
   $('#stations').innerHTML = [...new Set(Object.values(entries).filter(x => !x.deleted).map(x => x.station).filter(Boolean))].map(s => `<option value="${esc(s)}">`).join('');
   updPreview();
 }
-function closeEntry(){ $('#sheet').classList.add('hidden'); }
+function closeEntry(){ $('#sheet').classList.add('hidden'); entryDirty = false; }
+/* Yanlışlıkla kapanmasın: yazılmış ama kaydedilmemiş bilgi varsa sor */
+let entryDirty = false;
+$('#ef').addEventListener('input', () => { entryDirty = true; });
+function askCloseEntry(){
+  if ($('#sheet').classList.contains('hidden')) return;
+  if (entryDirty && !confirm('Yazdıkların kaydedilmedi. Form kapatılsın mı?')) return;
+  closeEntry();
+}
 function autoCalc(changed){
   const f = F();
   lastEdited = [changed, ...lastEdited.filter(x => x !== changed)].slice(0, 2);
@@ -967,7 +993,7 @@ document.addEventListener('focusin', ev => {
   setTimeout(() => t.scrollIntoView({block: 'center', behavior: 'smooth'}), 320);
 });
 let _rz; window.addEventListener('resize', () => { clearTimeout(_rz); _rz = setTimeout(renderStats, 200); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape'){ closeEntry(); closeViewer(); closeAuth(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ askCloseEntry(); closeViewer(); closeAuth(); } });
 
 /* ============ Ayarlar ============ */
 function renderSettings(){
@@ -993,7 +1019,7 @@ function renderSettings(){
         <li><b>iPhone:</b> Safari paylaş düğmesi → <i>Ana Ekrana Ekle</i>.</li>
         <li><b>Bilgisayar:</b> adres çubuğundaki yükle simgesi.</li>
       </ul></details>
-    <p class="small muted" style="text-align:center">Yakıt Takip · v1.4</p>`;
+    <p class="small muted" style="text-align:center">Yakıt Takip · v1.6</p>`;
 }
 function openAuth(){ $('#authSheet').classList.remove('hidden'); setTimeout(() => $('#lgE').focus(), 150); }
 function closeAuth(){ $('#authSheet').classList.add('hidden'); $('#lgP').value = ''; }
@@ -1147,12 +1173,56 @@ $('#importInput').onchange = async ev => {
     for (const [k, e] of Object.entries(d.entries)){ const l = entries[k]; if (!l || (e.updatedAt || 0) >= (l.updatedAt || 0)){ entries[k] = e; pushEntry(e); } }
     saveVehicles(); saveEntries();
     for (const [k0, p] of Object.entries(d.photos || {})){ const k = normPKey(k0), l = photos[k]; if (!l || (p.updatedAt || 0) >= (l.updatedAt || 0)){ photos[k] = p; await idb.put(k, p); pushPhoto(k); } }
+    purgePhotos();
     vehDirty = false; vehView = {mode: 'list', id: null}; renderAll(); toast('Yedek yüklendi');
   } catch(e){ toast('Geçersiz yedek dosyası'); }
 };
 
+/* ============ Hesap ayrımı ============
+   Cihazdaki kayıtlar en son giriş yapan hesaba aittir (yt_owner). Başka bir hesapla
+   girilirse öncekinin verisi '@uid|' anahtarlarıyla kenara konur, o hesap dönünce geri gelir. */
+const newer = (a, b) => !a || (b.updatedAt || 0) > (a.updatedAt || 0);
+async function stashOwner(uid){
+  const box = `@${uid}|`;
+  const list = Object.entries(photos);
+  for (const [k, p] of list){ await idb.put(box + k, p); if (!(await idb.get(box + k))) return false; }
+  await idb.put(box, {entries, vehicles, activeVid});
+  if (!(await idb.get(box))) return false;
+  for (const [k] of list) await idb.del(k);
+  return true;
+}
+async function restoreOwner(uid){
+  const box = `@${uid}|`, keys = await idb.keys(box);
+  if (!keys.length) return false;
+  for (const k of keys){
+    const d = await idb.get(k); if (!d) continue;
+    if (k === box){
+      for (const [i, e] of Object.entries(d.entries || {})) if (newer(entries[i], e)) entries[i] = e;
+      for (const [i, v] of Object.entries(d.vehicles || {})) if (newer(vehicles[i], v)) vehicles[i] = v;
+      activeVid = activeVid || d.activeVid || null;
+      saveEntries(); saveVehicles(); LS.set('yt_active', activeVid);
+    } else { const pk = k.slice(box.length); if (newer(photos[pk], d)){ photos[pk] = d; await idb.put(pk, d); } }
+    await idb.del(k);
+  }
+  return true;
+}
+async function claimDevice(uid){
+  const owner = LS.get('yt_owner', null), change = owner && owner !== uid;
+  if (change){
+    if (!(await stashOwner(owner))) return false;
+    entries = {}; vehicles = {}; photos = {}; activeVid = null;
+    try { localStorage.removeItem('yt_vehicle'); } catch(e){}
+    saveEntries(); saveVehicles(); LS.set('yt_active', null);
+    closeEntry(); closeViewer(); vehView = {mode: 'list', id: null}; vehDirty = false;
+  }
+  LS.set('yt_owner', uid);
+  if (await restoreOwner(uid) || change) renderAll();
+  return true;
+}
+let claimQ = Promise.resolve();
+
 /* ============ Firebase eşitleme ============ */
-const sync = {mode: 'none', user: null, connected: false, refs: [], last: 0};
+const sync = {mode: 'none', user: null, connected: false, refs: [], last: 0, turn: 0};
 function updSync(){
   const box = $('#authBox'), u = sync.user;
   if (sync.mode === 'none') box.innerHTML = `<span class="sync"><i></i>Yerel</span>`;
@@ -1174,7 +1244,17 @@ async function initFirebase(){
     await loadScript(b + 'firebase-database-compat.js');
     firebase.initializeApp(c);
     sync.mode = 'ready';
-    firebase.auth().onAuthStateChanged(u => { detach(); sync.user = u; if (u) attach(); updSync(); renderSettings(); });
+    firebase.auth().onAuthStateChanged(u => {
+      const turn = ++sync.turn; detach(); sync.user = null;
+      if (!u){ purgePhotos(); updSync(); renderSettings(); return; }
+      claimQ = claimQ.then(async () => {
+        if (turn !== sync.turn) return;
+        const ok = await claimDevice(u.uid);
+        if (turn !== sync.turn) return;
+        if (!ok){ toast('Önceki hesabın kayıtları saklanamadı, giriş durduruldu'); firebase.auth().signOut(); return; }
+        sync.user = u; attach(); updSync(); renderSettings();
+      }).catch(e => { console.warn('Hesap değiştirilemedi', e); });
+    });
   } catch(e){ sync.mode = 'error'; }
   updSync(); renderSettings();
 }
@@ -1206,15 +1286,17 @@ function mergeVehicles(remote){
   for (const [k, r] of Object.entries(remote)){ const l = vehicles[k]; if (!l || (r.updatedAt || 0) > (l.updatedAt || 0)){ vehicles[k] = r; ch = true; } }
   for (const [k, l] of Object.entries(vehicles)){ const r = remote[k]; if (!r || (l.updatedAt || 0) > (r.updatedAt || 0)) pushVehicle(k); }
   if (ch){ saveVehicles(); renderAll(); }
+  purgePhotos();
 }
 function mergeLegacyVehicle(r){   // eski sürümün tek araç kaydı
   if (r && r.plaka && !vehicles[MAIN]){ vehicles[MAIN] = {...r, id: MAIN, createdAt: 0}; saveVehicles(); pushVehicle(MAIN); renderAll(); }
 }
 async function mergePhotos(remote){
-  let ch = false;
+  const turn = sync.turn; let ch = false;
   for (const [k0, r] of Object.entries(remote)){ const k = normPKey(k0), l = photos[k];
-    if (!l || (r.updatedAt || 0) > (l.updatedAt || 0)){ photos[k] = r; await idb.put(k, r); ch = true; } }
+    if (!l || (r.updatedAt || 0) > (l.updatedAt || 0)){ photos[k] = r; await idb.put(k, r); ch = true; if (turn !== sync.turn) return; } }
   for (const [k, l] of Object.entries(photos)){ const r = remote[k]; if (!r || (l.updatedAt || 0) > (r.updatedAt || 0)) pushPhoto(k); }
+  purgePhotos();
   if (ch && !vehDirty) renderVehicle();
 }
 
@@ -1222,7 +1304,7 @@ async function mergePhotos(remote){
 (async function(){
   await idb.open();
   const raw = await idb.all();
-  for (const [k, v] of Object.entries(raw)){ const nk = normPKey(k);
+  for (const [k, v] of Object.entries(raw)){ if (k[0] === '@') continue; const nk = normPKey(k);
     if (nk !== k){ if (!raw[nk]){ photos[nk] = v; await idb.put(nk, v); } }
     else photos[k] = v; }
   renderAll(); updSync();
