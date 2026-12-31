@@ -1,9 +1,11 @@
 // Yakıt Takip — çevrimdışı çalışma için service worker
-const CACHE = 'yakit-takip-v7';
-const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const CACHE = 'yakit-takip-v8';
+const SHELL = ['./', './index.html', './config.js', './themes.css', './themes.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+// Tema yazı tipleri: biri inmezse kurulum yine tamamlanır
+const FONTS = ['./fonts/archivo-latin-ext.woff2', './fonts/archivo-latin.woff2', './fonts/dseg7.woff2', './fonts/jost-latin-ext.woff2', './fonts/jost-latin.woff2', './fonts/overpass-latin-ext.woff2', './fonts/overpass-latin.woff2', './fonts/oxanium-latin-ext.woff2', './fonts/oxanium-latin.woff2', './fonts/saira-latin-500.woff2', './fonts/saira-latin-700.woff2', './fonts/saira-latin-ext-500.woff2', './fonts/saira-latin-ext-700.woff2'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL).then(() => Promise.allSettled(FONTS.map(f => c.add(f))))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {

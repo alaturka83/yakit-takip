@@ -289,6 +289,9 @@ details.card summary{padding:9px 0;font-size:14px}
   #toast{bottom:40px}
 }
 </style>
+<link rel="stylesheet" href="themes.css">
+<script>/* Tema: ilk çizimden önce uygula */
+try { const t = JSON.parse(localStorage.getItem('yt_theme')); if (t && t !== 'klasik') document.documentElement.dataset.theme = t; } catch(e){}</script>
 </head>
 <body>
 
@@ -362,6 +365,7 @@ details.card summary{padding:9px 0;font-size:14px}
 <input type="file" id="importInput" accept="application/json,.json" hidden>
 
 <script src="config.js"></script>
+<script src="themes.js"></script>
 <script>
 /* ============ Yardımcılar ============ */
 const $ = s => document.querySelector(s);
@@ -981,6 +985,7 @@ function renderSettings(){
       <div class="srow"><div><b>Yedekten yükle</b><small>Mevcut kayıtlarla birleştirilir</small></div><button class="btn sm" onclick="$('#importInput').click()">Seç</button></div>
       <div class="srow"><div><b>Excel raporu</b><small>Tüm araçlar · özet, araç ve aylık sayfalar (.xlsx)</small></div><button class="btn sm" onclick="exportXLSX()">İndir</button></div>
     </div>
+    ${window.themeMenuHTML ? themeMenuHTML() : ''}
     <details class="card tight"><summary>📱 Ana ekrana ekleme</summary>
       <ul class="tips">
         <li><b>Android:</b> Chrome ⋮ menüsü → <i>Ana ekrana ekle</i>.</li>
