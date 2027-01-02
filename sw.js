@@ -1,6 +1,6 @@
 // Yakıt Takip — çevrimdışı çalışma için service worker
-const CACHE = 'yakit-takip-v10';
-const SHELL = ['./', './index.html', './config.js', './themes.css', './themes.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const CACHE = 'yakit-takip-v11';
+const SHELL = ['./', './index.html', './config.js', './themes.css', './themes.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './banner.jpg'];
 // Tema yazı tipleri: biri inmezse kurulum yine tamamlanır
 const FONTS = ['./fonts/archivo-latin-ext.woff2', './fonts/archivo-latin.woff2', './fonts/barlow-latin-500.woff2', './fonts/barlow-latin-700.woff2', './fonts/barlow-latin-ext-500.woff2', './fonts/barlow-latin-ext-700.woff2', './fonts/bitter-latin-ext.woff2', './fonts/bitter-latin.woff2', './fonts/dseg7.woff2', './fonts/jost-latin-ext.woff2', './fonts/jost-latin.woff2', './fonts/overpass-latin-ext.woff2', './fonts/overpass-latin.woff2', './fonts/oxanium-latin-ext.woff2', './fonts/oxanium-latin.woff2', './fonts/plex-latin-500.woff2', './fonts/plex-latin-700.woff2', './fonts/plex-latin-ext-500.woff2', './fonts/plex-latin-ext-700.woff2', './fonts/redhat-latin-ext.woff2', './fonts/redhat-latin.woff2', './fonts/saira-latin-500.woff2', './fonts/saira-latin-700.woff2', './fonts/saira-latin-ext-500.woff2', './fonts/saira-latin-ext-700.woff2'];
 

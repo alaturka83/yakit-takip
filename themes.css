@@ -667,3 +667,20 @@ html[data-theme=cizim] #toast{border-radius:0;background:#fff;color:#123c7c;bord
 
 html[data-theme=ralli] .brand{max-width:50%}
 html[data-theme=telemetri] .tele svg{max-width:640px}
+
+/* ============ Fotoğraflı üst şerit (bütün temalar) ============
+   Fotoğraf: banner.jpg. Kaydırınca şeridin üstü kayar, plaka ve araç adı ekranda kalır. */
+html:root:root:root body>header{--hh:152px;--keep:56px;display:block;box-sizing:content-box;height:var(--hh);padding:env(safe-area-inset-top) 0 0;
+  top:calc(var(--keep) - var(--hh));background:#0e1829 url(banner.jpg) right bottom/auto var(--hh) no-repeat;color:#fff;
+  border:0;border-bottom:3px solid var(--acc);box-shadow:0 2px 10px rgba(0,0,0,.18)}
+html:root:root:root body>header::before,html:root:root:root body>header::after{content:none}
+html:root:root:root body>header .brand{position:absolute;left:16px;bottom:11px;display:block;width:auto;max-width:min(54%,340px)}
+html:root:root:root body>header .brand img{display:block;width:66px;height:66px;border-radius:16px;margin-bottom:9px;box-shadow:0 0 0 1.5px rgba(255,255,255,.28),0 4px 14px rgba(0,0,0,.5)}
+html:root:root:root body>header .brand b{font-size:20px;line-height:1.15;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+html:root:root:root body>header .brand small{font-size:13px;line-height:1.4;color:#d7e0ee;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+html:root:root:root body>header #authBox{position:absolute;right:12px;top:calc(9px + env(safe-area-inset-top))}
+html:root:root:root body>header :is(.sync,.abtn:not(.pri)){background:rgba(12,21,37,.62);border-color:rgba(255,255,255,.32);color:#fff}
+html:root:root:root body>header .av i{border-color:#1a2538}
+html:root:root:root body>header .abtn:not(.pri) .av{width:24px;height:24px;font-size:12px}
+@media (max-width:350px){html:root:root:root body>header .brand small{white-space:normal}}
+@media (min-width:700px){html:root nav{top:59px}}
