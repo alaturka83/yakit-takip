@@ -292,7 +292,8 @@ details.card summary{padding:9px 0;font-size:14px}
 <link rel="stylesheet" href="themes.css">
 <script>/* Tema: ilk çizimden önce uygula */
 try { const t = JSON.parse(localStorage.getItem('yt_theme')); if (t && t !== 'klasik') document.documentElement.dataset.theme = t; } catch(e){}
-try { const m = JSON.parse(localStorage.getItem('yt_mode')); document.documentElement.dataset.mode = m === 'light' || m === 'dark' ? m : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch(e){}</script>
+try { const m = JSON.parse(localStorage.getItem('yt_mode')); document.documentElement.dataset.mode = m === 'light' || m === 'dark' ? m : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch(e){}
+try { const b = JSON.parse(localStorage.getItem('yt_banner')); if (/^#[0-9a-f]{6}$/i.test(b || '')){ const r = document.documentElement.style; r.setProperty('--bimg', 'none'); r.setProperty('--bclr', b); document.querySelector('meta[name=theme-color]').content = b; } } catch(e){}</script>
 </head>
 <body>
 
@@ -485,7 +486,7 @@ function segTotals(segs){
 }
 
 /* ============ Gezinme ============ */
-let page = 'home';
+let page = 'home', ready = false;   // ready: fotoğraflar cihazdan okundu
 function go(p){
   page = p;
   document.querySelectorAll('.page').forEach(s => s.classList.toggle('active', s.id === 'p-' + p));
@@ -504,6 +505,7 @@ function renderAll(){
   renderSettings();
 }
 function renderHeader(){
+  if (window.applyBanner && ready) applyBanner();
   const v = curVeh();
   $('#hdrSub').textContent = v ? [v.plaka, vehName(v)].filter(Boolean).join(' · ') : 'Araç eklenmedi';
 }
@@ -1012,6 +1014,7 @@ function renderSettings(){
       <div class="srow"><div><b>Yedekten yükle</b><small>Mevcut kayıtlarla birleştirilir</small></div><button class="btn sm" onclick="$('#importInput').click()">Seç</button></div>
       <div class="srow"><div><b>Excel raporu</b><small>Tüm araçlar · özet, araç ve aylık sayfalar (.xlsx)</small></div><button class="btn sm" onclick="exportXLSX()">İndir</button></div>
     </div>
+    ${window.bannerMenuHTML ? bannerMenuHTML() : ''}
     ${window.themeMenuHTML ? themeMenuHTML() : ''}
     <details class="card tight"><summary>📱 Ana ekrana ekleme</summary>
       <ul class="tips">
@@ -1019,7 +1022,7 @@ function renderSettings(){
         <li><b>iPhone:</b> Safari paylaş düğmesi → <i>Ana Ekrana Ekle</i>.</li>
         <li><b>Bilgisayar:</b> adres çubuğundaki yükle simgesi.</li>
       </ul></details>
-    <p class="small muted" style="text-align:center">Yakıt Takip · v1.6</p>`;
+    <p class="small muted" style="text-align:center">Yakıt Takip · v1.7</p>`;
 }
 function openAuth(){ $('#authSheet').classList.remove('hidden'); setTimeout(() => $('#lgE').focus(), 150); }
 function closeAuth(){ $('#authSheet').classList.add('hidden'); $('#lgP').value = ''; }
@@ -1298,6 +1301,7 @@ async function mergePhotos(remote){
   for (const [k, l] of Object.entries(photos)){ const r = remote[k]; if (!r || (l.updatedAt || 0) > (r.updatedAt || 0)) pushPhoto(k); }
   purgePhotos();
   if (ch && !vehDirty) renderVehicle();
+  if (ch && window.applyBanner){ applyBanner(); if (page === 'settings') renderSettings(); }
 }
 
 /* ============ Başlat ============ */
@@ -1307,10 +1311,11 @@ async function mergePhotos(remote){
   for (const [k, v] of Object.entries(raw)){ if (k[0] === '@') continue; const nk = normPKey(k);
     if (nk !== k){ if (!raw[nk]){ photos[nk] = v; await idb.put(nk, v); } }
     else photos[k] = v; }
-  renderAll(); updSync();
+  ready = true; renderAll(); updSync();
   initFirebase();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>
+<script src="banner.js"></script>
 </body>
 </html>

@@ -217,7 +217,7 @@
     navB.forEach((b, i) => { b.querySelector('svg').outerHTML = plain ? navO[i] : ic(th.nav[i]); });
     fab.innerHTML = plain ? fabO : ic(th.fab) + '<span>Yakıt Ekle</span>';
     save.innerHTML = plain ? saveO : ic(th.fab, 'in-t') + saveO;
-    const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = '#0e1829';   // üst şerit fotoğrafıyla aynı lacivert
+    const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = document.documentElement.style.getPropertyValue('--bclr') || '#0e1829';   // üst şerit fotoğrafıyla aynı lacivert
   }
 
   /* ---------- Açık / koyu ---------- */
